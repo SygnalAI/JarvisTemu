@@ -93,7 +93,11 @@ def test_hold_opens_menu(eng):
             assert eng.state.menu_progress == pytest.approx(0.5, abs=0.1)
     m = eng.state.menu
     assert m is not None
-    assert abs(m.center[0] - 960) <= 1 and abs(m.center[1] - 540) <= 1
+    from jarvis.menu import clamp_center
+
+    cfg = eng.cfg.menu
+    ex, ey = clamp_center(eng.mapper.to_screen(hand("palm", CENTER)[8][:2]), SCREEN, cfg.radius + cfg.item_radius)
+    assert abs(m.center[0] - ex) <= 1 and abs(m.center[1] - ey) <= 1
     assert len(m.items) == 6 and m.labels[0] == "Браузер"
     assert eng.state.menu_progress is None
 
@@ -116,10 +120,11 @@ def test_menu_select_launches(eng):
 
 def test_menu_pinch_on_empty_closes(eng):
     t = open_menu(eng)
-    a = stream("point", t, 0.5, at=CENTER)
+    middle = screen_to_norm(eng, eng.state.menu.center)
+    a = stream("point", t, 0.5, at=middle)
     feed(eng, a)
     assert eng.state.menu.hover is None
-    assert feed(eng, stream("pinch", end(a), 0.5, at=CENTER)) == []
+    assert feed(eng, stream("pinch", end(a), 0.5, at=middle)) == []
     assert eng.state.menu is None
 
 
@@ -186,10 +191,22 @@ def test_grab_works_after_earlier_swipe(eng):
     assert actions(feed(eng, a + b + c)) == [WindowAction("minimize"), WindowAction("close")]
 
 
-def test_state_hand_follows_palm(eng):
+def test_state_hand_follows_index_tip(eng):
     feed(eng, stream("palm", 0.0, 0.3, at=(0.35, 0.3)))
     hx, hy = eng.state.hand
-    ex, ey = eng.mapper.to_screen((0.35, 0.3))
+    ex, ey = eng.mapper.to_screen(hand("palm", (0.35, 0.3))[8][:2])
     assert abs(hx - ex) <= 2 and abs(hy - ey) <= 2
     eng.update(1.0, None)
     assert eng.state.hand is None
+
+
+def test_menu_opens_where_pointing_finger_will_be(eng):
+    """Открыл меню ладонью, сложил пальцы в ☝ на том же месте — курсор в центре меню."""
+    palm_at = (0.5, 0.6)
+    a = stream("palm", 0.0, 1.2, at=palm_at)
+    feed(eng, a)
+    tip = hand("palm", palm_at)[8][:2]
+    feed(eng, stream("point", end(a), 0.5, at=tip))
+    cx, cy = eng.state.menu.center
+    x, y = eng.state.cursor
+    assert abs(x - cx) <= 40 and abs(y - cy) <= 40

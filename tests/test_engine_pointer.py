@@ -32,7 +32,8 @@ def test_handgen_poses_classify():
 def test_point_moves_cursor(eng):
     cmds = feed(eng, stream("point", 0.0, 10 / 30))
     last = moves(cmds)[-1]
-    assert abs(last.x - 959.5) <= 3 and abs(last.y - 539.5) <= 3
+    ex, ey = eng.mapper.to_screen((0.5, 0.45))
+    assert abs(last.x - ex) <= 3 and abs(last.y - ey) <= 3
     assert eng.state.cursor == (last.x, last.y)
     assert eng.state.pose == Pose.POINT
 
@@ -119,3 +120,14 @@ def test_single_frame_glitch_ignored(eng):
 def test_no_hand_no_commands(eng):
     assert feed(eng, gone(0.0, 1.0)) == []
     assert eng.state.pose is None and eng.state.cursor is None
+
+
+@pytest.mark.parametrize("edge", ["top", "bottom"])
+def test_screen_edges_reachable_with_wrist_in_frame(eng, edge):
+    """Рука ~0.2 кадра (сидишь в полуметре): до верха и низа экрана достаём, не выводя запястье из кадра."""
+    probe = hand("point", (0.5, 0.0), size=0.2)
+    wrist_below_tip = probe[0][1] - probe[8][1]
+    tip_y = 0.95 - wrist_below_tip if edge == "bottom" else 0.08
+    assert tip_y + wrist_below_tip <= 0.95
+    cmds = feed(eng, stream("point", 0.0, 0.6, at=(0.5, tip_y), size=0.2))
+    assert moves(cmds)[-1].y == (1079 if edge == "bottom" else 0)

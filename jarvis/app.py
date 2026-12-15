@@ -15,6 +15,7 @@ import numpy as np
 from .config import CameraConfig, Config, ConfigError, load_config
 from .engine import Engine, EngineState
 from .executor import Executor
+from .hotkey import start_hotkey
 from .tracker import ModelError, draw_hand, ensure_model
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -128,7 +129,12 @@ class Worker(threading.Thread):
 
     def run(self) -> None:
         while not self._stop_event.is_set():
-            if not self.step():
+            try:
+                ok = self.step()
+            except Exception:  # сбой на одном кадре не должен останавливать Джарвиса
+                traceback.print_exc()
+                ok = False
+            if not ok:
                 time.sleep(0.05)
         self.cap.release()
 
@@ -142,18 +148,6 @@ def _make_platform():
 
     print("Внимание: это не Windows — окна и мышь не трогаю, только показываю жесты.", file=sys.stderr)
     return FakePlatform()
-
-
-def _start_hotkey(hotkey: str, callback):
-    try:
-        from pynput import keyboard
-
-        listener = keyboard.GlobalHotKeys({hotkey: callback})
-        listener.start()
-        return listener
-    except Exception as e:  # pynput может не запуститься без рабочего стола
-        print(f"Горячая клавиша паузы не работает: {e}", file=sys.stderr)
-        return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -189,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
     overlay = Overlay(root, screen, cfg.menu.item_radius)
     cam = CameraWindow(root, on_close=root.destroy)
     platform.set_own_windows(overlay.hwnds() | cam.hwnds())
-    hotkey = _start_hotkey(cfg.hotkey, worker.toggle_pause)
+    hotkey = start_hotkey(cfg.hotkey, worker.toggle_pause)
 
     def tick() -> None:
         snap = worker.latest

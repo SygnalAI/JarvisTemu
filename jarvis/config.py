@@ -27,8 +27,8 @@ class ZoneConfig:
 
     x0: float = 0.2
     x1: float = 0.8
-    y0: float = 0.15
-    y1: float = 0.75
+    y0: float = 0.1  # кончик пальца у верха кадра — верх экрана
+    y1: float = 0.5  # низ экрана достаётся, пока запястье ещё в кадре
 
 
 @dataclass(frozen=True)

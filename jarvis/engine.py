@@ -35,7 +35,7 @@ class EngineState:
     menu_progress: float | None
     menu: MenuState | None
     paused: bool
-    hand: tuple[int, int] | None = None  # центр ладони на экране (для кольца прогресса)
+    hand: tuple[int, int] | None = None  # кончик указательного на экране (кольцо прогресса)
 
 
 def _mid(a, b) -> Point:
@@ -97,7 +97,8 @@ class Engine:
 
         raw = classify(lm, self.cfg.poses, was_pinching=self._raw == Pose.PINCH)
         self._raw = raw
-        self._hand = self.mapper.to_screen(palm_center(lm))
+        # точка руки на экране — кончик указательного: туда же встанет курсор, когда сложишь ☝
+        self._hand = self.mapper.to_screen((lm[8][0], lm[8][1]))
         self._raw_count = self._raw_count + 1 if raw == self._raw_candidate else 1
         self._raw_candidate = raw
         prev = self._stable
@@ -263,7 +264,7 @@ class Engine:
     def _open_menu(self, t: float, lm: Landmarks) -> None:
         m = self.cfg.menu
         center = menu.clamp_center(
-            self.mapper.to_screen(palm_center(lm)), self.screen, m.radius + m.item_radius
+            self.mapper.to_screen((lm[8][0], lm[8][1])), self.screen, m.radius + m.item_radius
         )
         self._menu = MenuState(
             center=center,

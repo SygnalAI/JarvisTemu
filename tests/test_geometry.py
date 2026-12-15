@@ -1,6 +1,8 @@
 import statistics
 
 from jarvis.config import ZoneConfig
+
+ZONE = ZoneConfig(x0=0.2, x1=0.8, y0=0.15, y1=0.75)
 from jarvis.geometry import OneEuroFilter, ZoneMapper, dist
 
 SCREEN = (1920, 1080)
@@ -11,25 +13,25 @@ def test_dist_uses_xy_only():
 
 
 def test_zone_center_maps_to_screen_center():
-    x, y = ZoneMapper(ZoneConfig(), SCREEN).to_screen((0.5, 0.45))
+    x, y = ZoneMapper(ZONE, SCREEN).to_screen((0.5, 0.45))
     assert x in (959, 960)
     assert y in (539, 540)
 
 
 def test_zone_corners():
-    m = ZoneMapper(ZoneConfig(), SCREEN)
+    m = ZoneMapper(ZONE, SCREEN)
     assert m.to_screen((0.2, 0.15)) == (0, 0)
     assert m.to_screen((0.8, 0.75)) == (1919, 1079)
 
 
 def test_outside_frame_clamps():
-    m = ZoneMapper(ZoneConfig(), SCREEN)
+    m = ZoneMapper(ZONE, SCREEN)
     assert m.to_screen((-0.3, 1.4)) == (0, 1079)
     assert m.to_screen((5, -5)) == (1919, 0)
 
 
 def test_scale_is_pixels_per_unit():
-    sx, sy = ZoneMapper(ZoneConfig(), SCREEN).scale()
+    sx, sy = ZoneMapper(ZONE, SCREEN).scale()
     assert abs(sx - 1919 / 0.6) < 1e-6
     assert abs(sy - 1079 / 0.6) < 1e-6
 

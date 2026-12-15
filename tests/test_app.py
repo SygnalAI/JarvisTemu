@@ -113,3 +113,27 @@ def test_worker_thread_stops_and_joins():
     worker.stop()
     worker.join(timeout=2)
     assert not worker.is_alive()
+
+
+def test_worker_survives_exception_in_frame():
+    import time
+
+    worker, fake, tracker = make_worker(frames=1000)
+    original = tracker.detect
+    calls = {"n": 0}
+
+    def flaky(frame, t_ms):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("сбой MediaPipe на одном кадре")
+        return original(frame, t_ms)
+
+    tracker.detect = flaky
+    worker.start()
+    deadline = time.monotonic() + 2
+    while worker.latest is None and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert worker.is_alive()
+    worker.stop()
+    worker.join(timeout=2)
+    assert worker.latest is not None

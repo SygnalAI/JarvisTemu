@@ -14,7 +14,8 @@ _BASE = {
     "point": (_HANDS["pointing_up"][0], "tip"),
     "pinch": (_HANDS["pointing_up"][0], "tip"),
     "two": (_HANDS["victory"][0], "tip"),
-    "palm": (_HANDS["right_hands"][1], "palm"),
+    # ладонь пальцами вверх (на фото right_hands одна рука смотрит вниз)
+    "palm": (next(h for h in _HANDS["right_hands"] if h[8][1] < h[0][1]), "palm"),
     "fist": (_HANDS["fist"][0], "palm"),
     "relaxed": (_HANDS["thumb_up"][0], "palm"),
 }
