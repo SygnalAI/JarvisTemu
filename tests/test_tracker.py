@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from jarvis.tracker import MODEL_SHA256, ModelError, draw_hand, ensure_model
+from jarvis.tracker import ModelError, draw_hand, ensure_model
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = ROOT / "models" / "hand_landmarker.task"
