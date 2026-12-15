@@ -44,6 +44,7 @@ class PoseConfig:
     thumb_ratio: float = 0.6
     pinch_on: float = 0.35
     pinch_off: float = 0.5
+    pinch_index_min: float = 0.85
     pose_frames: int = 3
 
 
