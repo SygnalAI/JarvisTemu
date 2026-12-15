@@ -184,3 +184,12 @@ def test_grab_works_after_earlier_swipe(eng):
     b = stream("palm", end(a), 0.7, at=(0.5, 0.6))
     c = stream("fist", end(b), 0.4, at=(0.5, 0.6))
     assert actions(feed(eng, a + b + c)) == [WindowAction("minimize"), WindowAction("close")]
+
+
+def test_state_hand_follows_palm(eng):
+    feed(eng, stream("palm", 0.0, 0.3, at=(0.35, 0.3)))
+    hx, hy = eng.state.hand
+    ex, ey = eng.mapper.to_screen((0.35, 0.3))
+    assert abs(hx - ex) <= 2 and abs(hy - ey) <= 2
+    eng.update(1.0, None)
+    assert eng.state.hand is None

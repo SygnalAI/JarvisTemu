@@ -35,6 +35,7 @@ class EngineState:
     menu_progress: float | None
     menu: MenuState | None
     paused: bool
+    hand: tuple[int, int] | None = None  # центр ладони на экране (для кольца прогресса)
 
 
 def _mid(a, b) -> Point:
@@ -67,6 +68,7 @@ class Engine:
             menu_progress=self._menu_progress,
             menu=self._menu,
             paused=self._paused,
+            hand=self._hand,
         )
 
     def set_paused(self, paused: bool) -> list[Command]:
@@ -95,6 +97,7 @@ class Engine:
 
         raw = classify(lm, self.cfg.poses, was_pinching=self._raw == Pose.PINCH)
         self._raw = raw
+        self._hand = self.mapper.to_screen(palm_center(lm))
         self._raw_count = self._raw_count + 1 if raw == self._raw_candidate else 1
         self._raw_candidate = raw
         prev = self._stable
@@ -131,6 +134,7 @@ class Engine:
         self._last_palm_motion = 0.0
         self._last_swipe_t: float | None = None
         self._fist_since: float | None = None
+        self._hand: tuple[int, int] | None = None
         self._point_filter.reset()
         self._pinch_filter.reset()
 
